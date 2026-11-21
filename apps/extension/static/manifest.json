@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Sensory Firewall",
+  "version": "0.1.0",
+  "description": "Smooths flicker, tames sudden loud audio and offers a static-and-silent mode. All processing stays on your device. Not a medical device.",
+  "permissions": ["storage", "activeTab"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Sensory Firewall" },
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["content.js"], "all_frames": true, "run_at": "document_idle" }
+  ]
+}
