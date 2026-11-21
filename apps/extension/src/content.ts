@@ -1,5 +1,5 @@
 import {
-  AudioMonitor, FlashDetector, PROFILES, cellLuminance, cellRedness, cellRedness, scoreLive, scoreStatic,
+  AudioMonitor, FlashDetector, PROFILES, cellLuminance, cellRedness, scoreLive, scoreStatic,
   type ProfileId,
 } from "@sf/engine";
 
