@@ -1,0 +1,10 @@
+# Limitations
+
+- Not a medical device. Do not rely on it to prevent seizures or migraines.
+- The detector approximates the WCAG 2.3.1 general flash threshold. It does not implement the red-flash test or the exact area rule, and it has not been checked against the Harding test.
+- It is biased towards false positives. It can still miss flashes that are small, fast, or below its luminance thresholds.
+- Extension: cross-origin video without CORS cannot be read, so it is not analysed (the popup reports how many). Audio processing only attaches to same-origin or blob media, since rerouting cross-origin media would silence it. Flashing from CSS, canvas or WebGL is not detected; only `<video>` is.
+- Extension dimming uses a CSS filter on the video, which lowers brightness and contrast; it does not remove the flash.
+- Desktop: dims the whole screen rather than smoothing it. DRM-protected content may capture as black and go undetected. Capture runs at about 20 fps, so rates near that limit are under-sampled. Only the primary display is watched. The Electron app has not been run end to end in this build.
+- Latency: the first flash in a burst is usually seen before the dimmer engages.
+- Testing: only synthetic vectors and numeric tests were run. No user testing, no real-world video corpus.
