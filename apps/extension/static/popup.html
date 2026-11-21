@@ -8,35 +8,44 @@
 </head>
 <body>
 <main>
-  <header>
-    <h1>Sensory Firewall</h1>
-    <label class="switch"><input type="checkbox" id="enabled"><span>Protection on</span></label>
-  </header>
+  <div class="top">
+    <button id="enabled" class="round" type="button" aria-pressed="true" aria-label="Protection on">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.5 6.6a8 8 0 1 0 11 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button id="refresh" class="round" type="button" aria-label="Check this page again">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
 
-  <section aria-labelledby="score-h">
-    <h2 id="score-h">This page</h2>
-    <div class="score" id="score" role="status" aria-live="polite">
-      <svg id="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"></svg>
-      <div><strong id="num">-</strong><span id="band">Reading page</span></div>
+  <h1>This page</h1>
+
+  <div class="chips" id="chips" role="radiogroup" aria-label="Profile">
+    <button type="button" role="radio" data-p="photosensitive-strict" class="c1">Photosensitive</button>
+    <button type="button" role="radio" data-p="migraine" class="c2">Migraine</button>
+    <button type="button" role="radio" data-p="vestibular" class="c3">Vestibular</button>
+    <button type="button" role="radio" data-p="sensory-processing" class="c4">Sensory</button>
+    <button type="button" role="radio" data-p="custom" class="c5">Custom</button>
+  </div>
+
+  <section class="card" id="card" aria-labelledby="band">
+    <div class="tags"><span class="tag">Score</span><span class="tag">100 is calmest</span></div>
+    <div class="head" id="score" role="status" aria-live="polite">
+      <h2 id="band">Reading page</h2>
+      <svg id="icon" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"></svg>
     </div>
-    <ul id="factors"></ul>
-    <p id="note" class="muted"></p>
+    <p class="rate"><strong id="num">-</strong> out of 100</p>
+    <div class="panel">
+      <ul id="factors"></ul>
+      <button id="calm" class="white" type="button" aria-pressed="false">Static &amp; silent</button>
+    </div>
   </section>
 
-  <section>
-    <label for="profile">Profile</label>
-    <select id="profile">
-      <option value="photosensitive-strict">Photosensitive (strict)</option>
-      <option value="migraine">Migraine</option>
-      <option value="vestibular">Vestibular</option>
-      <option value="sensory-processing">Sensory processing</option>
-      <option value="custom">Custom</option>
-    </select>
-  </section>
+  <div class="tiles">
+    <section class="tile mint"><h3>Videos</h3><p id="note">None found</p></section>
+    <section class="tile dark"><h3>Protection</h3><p><strong id="state">On</strong></p></section>
+  </div>
 
-  <button id="calm" type="button" aria-pressed="false">Make this page static and silent</button>
-
-  <footer class="muted">Not a medical device. Detection is a simplified approximation and can miss things. Everything runs on your device.</footer>
+  <footer>Not a medical device. Detection is a simplified approximation and can miss things. Everything runs on your device.</footer>
 </main>
 <script src="popup.js"></script>
 </body>
