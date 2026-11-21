@@ -9,7 +9,7 @@ An antivirus for your nervous system: a browser extension and a desktop prototyp
 | Path | What it does |
 |---|---|
 | `packages/engine` | Pure TypeScript: luminance grid, flash detector, audio monitor, profiles, sensory score |
-| `packages/vectors` | 16 synthetic test vectors and the eval runner |
+| `packages/vectors` | 20 synthetic test vectors and the eval runner |
 | `apps/extension` | Chrome MV3 extension: dims flashing video, compresses and ducks loud audio, static-and-silent mode, score popup |
 | `apps/desktop` | Electron prototype: watches the screen and dims it with a click-through overlay |
 | `apps/demo` | Web page that runs safe, capped flash tests through the engine |
