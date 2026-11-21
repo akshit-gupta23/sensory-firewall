@@ -15,6 +15,8 @@ export interface FlashConfig {
   windowMs: number;
   /** Hysteresis: engage on 2 opposing transitions within this time. */
   engageWindowMs: number;
+  /** Early guard: engage on the first qualifying transition and hold this long unless confirmed (0 disables). */
+  suspectMs: number;
   /** Hysteresis: release after this long without a transition. */
   releaseMs: number;
 }
@@ -27,6 +29,7 @@ export const DEFAULT_FLASH_CONFIG: FlashConfig = {
   flashesPerSecond: 3,
   windowMs: 1000,
   engageWindowMs: 300,
+  suspectMs: 400,
   releaseMs: 1500,
 };
 
@@ -118,7 +121,7 @@ export class FlashDetector {
   readonly cfg: FlashConfig;
   private lum: Channel;
   private red: Channel;
-  private engaged = false;
+  private confirmed = false;
 
   constructor(cfg: Partial<FlashConfig> = {}) {
     this.cfg = { ...DEFAULT_FLASH_CONFIG, ...cfg };
@@ -129,7 +132,7 @@ export class FlashDetector {
   reset(): void {
     this.lum.reset();
     this.red.reset();
-    this.engaged = false;
+    this.confirmed = false;
   }
 
   /** `redness` is optional; without it only the general-flash test runs. */
@@ -142,8 +145,10 @@ export class FlashDetector {
     const redFlashesPerSec = r.transitions / 2;
     const flagged = flashesPerSec >= this.cfg.flashesPerSecond || redFlashesPerSec >= this.cfg.flashesPerSecond;
     const lastT = Math.max(l.lastT, r.lastT);
-    if (flagged || l.recent >= 2 || r.recent >= 2) this.engaged = true;
-    else if (this.engaged && t - lastT >= releaseMs) this.engaged = false;
-    return { t, transitions: l.transitions, flashesPerSec, redFlashesPerSec, area: Math.max(l.area, r.area), flagged, engaged: this.engaged };
+    if (flagged || l.recent >= 2 || r.recent >= 2) this.confirmed = true;
+    else if (this.confirmed && t - lastT >= releaseMs) this.confirmed = false;
+    // Early guard: one big transition is enough to start dimming; it lapses quickly if nothing follows.
+    const suspect = this.cfg.suspectMs > 0 && t - lastT < this.cfg.suspectMs;
+    return { t, transitions: l.transitions, flashesPerSec, redFlashesPerSec, area: Math.max(l.area, r.area), flagged, engaged: this.confirmed || suspect };
   }
 }

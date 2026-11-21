@@ -17,7 +17,7 @@ export const PROFILES: Record<ProfileId, Profile> = {
   "photosensitive-strict": {
     id: "photosensitive-strict",
     label: "Photosensitive (strict)",
-    flash: { flashesPerSecond: 2, areaThreshold: 0.15, deltaThreshold: 0.08 },
+    flash: { flashesPerSecond: 2, areaThreshold: 0.15, deltaThreshold: 0.08, redDeltaThreshold: 0.15 },
     smoothing: 0.7,
     audio: { thresholdDb: -24, ratio: 8, onsetDb: 9, duckDb: -12 },
     calmMotion: false,
@@ -25,7 +25,7 @@ export const PROFILES: Record<ProfileId, Profile> = {
   migraine: {
     id: "migraine",
     label: "Migraine",
-    flash: { flashesPerSecond: 2.5, areaThreshold: 0.2 },
+    flash: { flashesPerSecond: 2.5, areaThreshold: 0.2, redDeltaThreshold: 0.18 },
     smoothing: 0.55,
     audio: { thresholdDb: -26, ratio: 6, onsetDb: 10, duckDb: -10 },
     calmMotion: false,

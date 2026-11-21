@@ -49,6 +49,27 @@ describe("flash detector vectors", () => {
   });
 });
 
+describe("early guard", () => {
+  it("engages on the first transition, before the flag, and lapses if nothing follows", () => {
+    const v = buildVectors().find((x) => x.name === "strobe-5hz")!;
+    const det = new FlashDetector();
+    let firstEngaged = -1, firstFlag = -1;
+    v.frames.forEach((f, i) => {
+      const r = det.push(cellLuminance(f, W, H), (i * 1000) / v.fps);
+      if (r.engaged && firstEngaged < 0) firstEngaged = i;
+      if (r.flagged && firstFlag < 0) firstFlag = i;
+    });
+    expect(firstEngaged).toBeGreaterThanOrEqual(0);
+    expect(firstEngaged).toBeLessThan(firstFlag);
+    const one = new FlashDetector();
+    const dark = cellLuminance(new Uint8ClampedArray(W * H * 4).fill(0), W, H);
+    const bright = new Float32Array(64).fill(0.5);
+    one.push(dark, 0);
+    expect(one.push(bright, 33).engaged).toBe(true);
+    expect(one.push(bright, 33 + 500).engaged).toBe(false);
+  });
+});
+
 describe("audio", () => {
   it("rms of full-scale tone is about -3 dBFS", () => {
     expect(rmsDbfs(toneHops([1])[0])).toBeCloseTo(-3, 0);

@@ -28,4 +28,4 @@ These are synthetic sequences written by the authors. They are not a validation 
 
 Agreement with expectations: **20/20**.
 
-Per-frame cost (64x36 RGBA frame, luminance grid + detector, 20000 frames): **0.0188 ms/frame** (target < 5 ms).
+Per-frame cost (64x36 RGBA frame, luminance + redness grids + detector, 20000 frames): **0.0277 ms/frame** (target < 5 ms).

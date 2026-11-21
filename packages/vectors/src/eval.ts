@@ -21,10 +21,10 @@ for (const v of vectors) {
 // Per-frame cost: luminance grid + detector, 64x36 frames, after warm-up.
 const frames = vectors.find((v) => v.name === "strobe-5hz")!.frames;
 const det = new FlashDetector();
-const cells = new Float32Array(64);
-for (let k = 0; k < 2000; k++) det.push(cellLuminance(frames[k % frames.length], W, H, cells), k * 16);
+const cells = new Float32Array(64), red = new Float32Array(64);
+for (let k = 0; k < 2000; k++) det.push(cellLuminance(frames[k % frames.length], W, H, cells), k * 16, cellRedness(frames[k % frames.length], W, H, red));
 const N = 20000, t0 = performance.now();
-for (let k = 0; k < N; k++) det.push(cellLuminance(frames[k % frames.length], W, H, cells), k * 16);
+for (let k = 0; k < N; k++) det.push(cellLuminance(frames[k % frames.length], W, H, cells), k * 16, cellRedness(frames[k % frames.length], W, H, red));
 const msPerFrame = (performance.now() - t0) / N;
 
 const out = `# Evaluation (measured, synthetic vectors)
@@ -38,7 +38,7 @@ ${rows.join("\n")}
 
 Agreement with expectations: **${correct}/${vectors.length}**.
 
-Per-frame cost (64x36 RGBA frame, luminance grid + detector, ${N} frames): **${msPerFrame.toFixed(4)} ms/frame** (target < 5 ms).
+Per-frame cost (64x36 RGBA frame, luminance + redness grids + detector, ${N} frames): **${msPerFrame.toFixed(4)} ms/frame** (target < 5 ms).
 `;
 writeFileSync(new URL("../../../docs/EVAL.md", import.meta.url), out);
 console.log(out);
