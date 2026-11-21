@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sensory Firewall</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Sensory Firewall</h1>
+    <label class="switch"><input type="checkbox" id="enabled"><span>Protection on</span></label>
+  </header>
+
+  <section aria-labelledby="score-h">
+    <h2 id="score-h">This page</h2>
+    <div class="score" id="score" role="status" aria-live="polite">
+      <svg id="icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"></svg>
+      <div><strong id="num">-</strong><span id="band">Reading page</span></div>
+    </div>
+    <ul id="factors"></ul>
+    <p id="note" class="muted"></p>
+  </section>
+
+  <section>
+    <label for="profile">Profile</label>
+    <select id="profile">
+      <option value="photosensitive-strict">Photosensitive (strict)</option>
+      <option value="migraine">Migraine</option>
+      <option value="vestibular">Vestibular</option>
+      <option value="sensory-processing">Sensory processing</option>
+      <option value="custom">Custom</option>
+    </select>
+  </section>
+
+  <button id="calm" type="button" aria-pressed="false">Make this page static and silent</button>
+
+  <footer class="muted">Not a medical device. Detection is a simplified approximation and can miss things. Everything runs on your device.</footer>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>
