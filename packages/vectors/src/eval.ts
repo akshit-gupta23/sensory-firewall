@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { FlashDetector, cellLuminance } from "@sf/engine";
+import { FlashDetector, cellLuminance, cellRedness } from "@sf/engine";
 import { buildVectors, W, H } from "./index";
 
 const rows: string[] = [];
@@ -9,7 +9,7 @@ for (const v of vectors) {
   const det = new FlashDetector();
   let firstFlag = -1;
   v.frames.forEach((f, i) => {
-    const r = det.push(cellLuminance(f, W, H), (i * 1000) / v.fps);
+    const r = det.push(cellLuminance(f, W, H), (i * 1000) / v.fps, cellRedness(f, W, H));
     if (r.flagged && firstFlag < 0) firstFlag = (i * 1000) / v.fps;
   });
   const flagged = firstFlag >= 0;

@@ -7,6 +7,8 @@ export interface FlashConfig {
   darkLimit: number;
   /** Fraction of the frame that must transition together (approximates the 25% rule). */
   areaThreshold: number;
+  /** Red channel: minimum change in the redness measure (see cellRedness) that counts as a transition. */
+  redDeltaThreshold: number;
   /** Flag at or above this many flashes (= pairs of opposing transitions) per second. */
   flashesPerSecond: number;
   /** Sliding window for counting transitions. */
@@ -20,6 +22,7 @@ export interface FlashConfig {
 export const DEFAULT_FLASH_CONFIG: FlashConfig = {
   deltaThreshold: 0.1,
   darkLimit: 0.8,
+  redDeltaThreshold: 0.2,
   areaThreshold: 0.25,
   flashesPerSecond: 3,
   windowMs: 1000,
@@ -34,7 +37,9 @@ export interface FlashResult {
   flashesPerSec: number;
   /** Largest fraction of cells that transitioned together on this frame (0..1). */
   area: number;
-  /** Conservative flash-rate flag. */
+  /** Red-flash rate (saturated red transitions) per second. */
+  redFlashesPerSec: number;
+  /** Conservative flash-rate flag (general or red). */
   flagged: boolean;
   /** Hysteresis state: true while the guard should stay engaged. */
   engaged: boolean;
@@ -45,38 +50,28 @@ interface Ev {
   s: 1 | -1;
 }
 
-/**
- * Simplified WCAG 2.3.1 general-flash detector. Feed it per-cell luminance
- * frames (see cellLuminance) with monotonic timestamps in ms.
- * Not a compliance tool: no red-flash test, 8x8 grid instead of a 10-degree field.
- */
-export class FlashDetector {
-  readonly cfg: FlashConfig;
+/** Tracks opposing transitions of one per-cell signal (luminance or redness). */
+class Channel {
   private ref = new Float32Array(CELLS);
   private dir = new Int8Array(CELLS);
   private events: Ev[] = [];
   private lastSign: 0 | 1 | -1 = 0;
-  private engaged = false;
   private primed = false;
 
-  constructor(cfg: Partial<FlashConfig> = {}) {
-    this.cfg = { ...DEFAULT_FLASH_CONFIG, ...cfg };
-  }
+  constructor(private delta: number, private limit: number, private area: number) {}
 
   reset(): void {
     this.dir.fill(0);
     this.events = [];
     this.lastSign = 0;
-    this.engaged = false;
     this.primed = false;
   }
 
-  push(cells: Float32Array, t: number): FlashResult {
-    const { deltaThreshold, darkLimit, areaThreshold, windowMs, engageWindowMs, releaseMs } = this.cfg;
+  step(cells: Float32Array, t: number, keep: number, window: number, engageWindow: number) {
     if (!this.primed) {
       this.ref.set(cells);
       this.primed = true;
-      return { t, transitions: 0, flashesPerSec: 0, area: 0, flagged: false, engaged: false };
+      return { transitions: 0, recent: 0, lastT: -Infinity, area: 0 };
     }
     let up = 0;
     let down = 0;
@@ -87,34 +82,68 @@ export class FlashDetector {
       if (dir === 1 && cur > ref) { this.ref[i] = cur; continue; } // rise continues
       if (dir === -1 && cur < ref) { this.ref[i] = cur; continue; } // fall continues
       const d = cur - ref;
-      if (d >= deltaThreshold && ref < darkLimit) {
+      if (d >= this.delta && ref < this.limit) {
         up++; this.dir[i] = 1; this.ref[i] = cur;
-      } else if (-d >= deltaThreshold && cur < darkLimit) {
+      } else if (-d >= this.delta && cur < this.limit) {
         down++; this.dir[i] = -1; this.ref[i] = cur;
       }
     }
     const area = Math.max(up, down) / CELLS;
-    if (area >= areaThreshold) {
+    if (area >= this.area) {
       const s: 1 | -1 = up >= down ? 1 : -1;
       if (s !== this.lastSign) {
         this.events.push({ t, s });
         this.lastSign = s;
       }
     }
-    const keep = Math.max(windowMs, releaseMs);
     while (this.events.length && this.events[0].t <= t - keep) this.events.shift();
-
     let transitions = 0;
     let recent = 0;
     for (const e of this.events) {
-      if (e.t > t - windowMs) transitions++;
-      if (e.t > t - engageWindowMs) recent++;
+      if (e.t > t - window) transitions++;
+      if (e.t > t - engageWindow) recent++;
     }
-    const flashesPerSec = transitions / 2;
-    const flagged = flashesPerSec >= this.cfg.flashesPerSecond;
     const lastT = this.events.length ? this.events[this.events.length - 1].t : -Infinity;
-    if (flagged || recent >= 2) this.engaged = true;
+    return { transitions, recent, lastT, area };
+  }
+}
+
+/**
+ * Simplified WCAG 2.3.1 flash detector: general flash (luminance) plus red flash
+ * (saturated-red transitions). Feed it per-cell frames (see cellLuminance and
+ * cellRedness) with monotonic timestamps in ms.
+ * Not a compliance tool: 8x8 grid instead of a 10-degree field, approximated red test.
+ */
+export class FlashDetector {
+  readonly cfg: FlashConfig;
+  private lum: Channel;
+  private red: Channel;
+  private engaged = false;
+
+  constructor(cfg: Partial<FlashConfig> = {}) {
+    this.cfg = { ...DEFAULT_FLASH_CONFIG, ...cfg };
+    this.lum = new Channel(this.cfg.deltaThreshold, this.cfg.darkLimit, this.cfg.areaThreshold);
+    this.red = new Channel(this.cfg.redDeltaThreshold, Infinity, this.cfg.areaThreshold);
+  }
+
+  reset(): void {
+    this.lum.reset();
+    this.red.reset();
+    this.engaged = false;
+  }
+
+  /** `redness` is optional; without it only the general-flash test runs. */
+  push(cells: Float32Array, t: number, redness?: Float32Array): FlashResult {
+    const { windowMs, engageWindowMs, releaseMs } = this.cfg;
+    const keep = Math.max(windowMs, releaseMs);
+    const l = this.lum.step(cells, t, keep, windowMs, engageWindowMs);
+    const r = redness ? this.red.step(redness, t, keep, windowMs, engageWindowMs) : { transitions: 0, recent: 0, lastT: -Infinity, area: 0 };
+    const flashesPerSec = l.transitions / 2;
+    const redFlashesPerSec = r.transitions / 2;
+    const flagged = flashesPerSec >= this.cfg.flashesPerSecond || redFlashesPerSec >= this.cfg.flashesPerSecond;
+    const lastT = Math.max(l.lastT, r.lastT);
+    if (flagged || l.recent >= 2 || r.recent >= 2) this.engaged = true;
     else if (this.engaged && t - lastT >= releaseMs) this.engaged = false;
-    return { t, transitions, flashesPerSec, area, flagged, engaged: this.engaged };
+    return { t, transitions: l.transitions, flashesPerSec, redFlashesPerSec, area: Math.max(l.area, r.area), flagged, engaged: this.engaged };
   }
 }

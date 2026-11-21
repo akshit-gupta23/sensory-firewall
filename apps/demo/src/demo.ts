@@ -1,4 +1,4 @@
-import { FlashDetector, PROFILES, cellLuminance } from "@sf/engine";
+import { FlashDetector, PROFILES, cellLuminance, cellRedness } from "@sf/engine";
 
 const W = 64, H = 36, MAX_MS = 3000; // hard cap: no test runs longer than 3 s
 const $ = (id: string) => document.getElementById(id)!;
@@ -12,6 +12,7 @@ function run(hz: number) {
   running = true;
   const det = new FlashDetector(PROFILES["photosensitive-strict"].flash);
   const cells = new Float32Array(64);
+  const red = new Float32Array(64);
   const t0 = performance.now();
   let peak = 0, flagged = false;
   const tick = () => {
@@ -26,7 +27,8 @@ function run(hz: number) {
     g.fillStyle = Math.floor((t / 1000) * hz * 2) % 2 ? "#5a6a74" : "#101820";
     g.fillRect(0, 0, cv.width, cv.height);
     probe.drawImage(cv, 0, 0, W, H);
-    const r = det.push(cellLuminance(probe.getImageData(0, 0, W, H).data, W, H, cells), t);
+    const px = probe.getImageData(0, 0, W, H).data;
+    const r = det.push(cellLuminance(px, W, H, cells), t, cellRedness(px, W, H, red));
     peak = Math.max(peak, r.flashesPerSec);
     flagged ||= r.flagged;
     requestAnimationFrame(tick);

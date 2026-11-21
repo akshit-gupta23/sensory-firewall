@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { AudioMonitor, FlashDetector, cellLuminance, relLuminance, rmsDbfs, scoreStatic, scoreLive, PROFILES } from "../src";
+import { AudioMonitor, FlashDetector, cellLuminance, cellRedness, relLuminance, rmsDbfs, scoreStatic, scoreLive, PROFILES } from "../src";
 import { buildVectors, toneHops, W, H } from "../../vectors/src";
 
 function run(v: ReturnType<typeof buildVectors>[number]) {
   const det = new FlashDetector();
-  let flagged = false, engaged = false;
+  let flagged = false, engaged = false, red = 0;
   v.frames.forEach((f, i) => {
-    const r = det.push(cellLuminance(f, W, H), (i * 1000) / v.fps);
+    const r = det.push(cellLuminance(f, W, H), (i * 1000) / v.fps, cellRedness(f, W, H));
     flagged ||= r.flagged;
     engaged ||= r.engaged;
+    red = Math.max(red, r.redFlashesPerSec);
   });
-  return { flagged, engaged };
+  return { flagged, engaged, red };
 }
 
 describe("luminance", () => {
@@ -30,6 +31,14 @@ describe("flash detector vectors", () => {
       expect(run(v).flagged).toBe(v.expectFlag);
     });
   }
+  for (const v of buildVectors().filter((x) => x.expectRed !== undefined)) {
+    it(`${v.name}: red channel ${v.expectRed ? "fires" : "stays quiet"}`, () => {
+      expect(run(v).red >= 3).toBe(v.expectRed);
+    });
+  }
+  it("grayscale vectors never trigger the red channel", () => {
+    for (const v of buildVectors().filter((x) => x.expectRed === undefined)) expect(run(v).red).toBe(0);
+  });
   it("engages on a burst and releases after calm", () => {
     const v = buildVectors().find((x) => x.name === "strobe-5hz-burst")!;
     const det = new FlashDetector();

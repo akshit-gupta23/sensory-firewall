@@ -37,3 +37,32 @@ export function cellLuminance(
   for (let c = 0; c < CELLS; c++) out[c] = counts[c] ? sums[c] / counts[c] : 0;
   return out;
 }
+
+/**
+ * Per-cell "redness" for the red-flash test: mean over the cell of (R-G-B)/255
+ * for pixels where R/(R+G+B) >= 0.8 (saturated red), else 0. Approximates the
+ * WCAG red-flash definition; not exact.
+ */
+export function cellRedness(
+  data: ArrayLike<number>,
+  width: number,
+  height: number,
+  out: Float32Array = new Float32Array(CELLS),
+): Float32Array {
+  if (data.length < width * height * 4) throw new RangeError("frame buffer too small");
+  const sums = new Float64Array(CELLS);
+  const counts = new Uint32Array(CELLS);
+  for (let y = 0; y < height; y++) {
+    const row = ((y * GRID) / height) | 0;
+    for (let x = 0; x < width; x++) {
+      const cell = row * GRID + (((x * GRID) / width) | 0);
+      const i = (y * width + x) * 4;
+      const r = data[i] | 0, g = data[i + 1] | 0, b = data[i + 2] | 0;
+      const sum = r + g + b;
+      if (sum > 0 && r / sum >= 0.8) sums[cell] += Math.max(0, r - g - b) / 255;
+      counts[cell]++;
+    }
+  }
+  for (let c = 0; c < CELLS; c++) out[c] = counts[c] ? sums[c] / counts[c] : 0;
+  return out;
+}

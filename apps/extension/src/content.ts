@@ -1,5 +1,5 @@
 import {
-  AudioMonitor, FlashDetector, PROFILES, cellLuminance, scoreLive, scoreStatic,
+  AudioMonitor, FlashDetector, PROFILES, cellLuminance, cellRedness, cellRedness, scoreLive, scoreStatic,
   type ProfileId,
 } from "@sf/engine";
 
@@ -32,6 +32,7 @@ function trackVideo(v: HTMLVideoElement) {
   const canvas = new OffscreenCanvas(W, H);
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const cells = new Float32Array(64);
+  const red = new Float32Array(64);
   let det = new FlashDetector(profile().flash);
   const origFilter = v.style.filter;
   const release = () => { v.style.filter = origFilter; if (wasEngaged) { engagedNow--; wasEngaged = false; } det.reset(); };
@@ -44,7 +45,8 @@ function trackVideo(v: HTMLVideoElement) {
     if (!tainted && v.videoWidth) {
       try {
         ctx.drawImage(v, 0, 0, W, H);
-        const r = det.push(cellLuminance(ctx.getImageData(0, 0, W, H).data, W, H, cells), meta.mediaTime * 1000);
+        const px = ctx.getImageData(0, 0, W, H).data;
+        const r = det.push(cellLuminance(px, W, H, cells), meta.mediaTime * 1000, cellRedness(px, W, H, red));
         if (r.flagged && !wasFlagged) live.flagEvents++;
         wasFlagged = r.flagged;
         if (r.engaged !== wasEngaged) { engagedNow += r.engaged ? 1 : -1; wasEngaged = r.engaged; }

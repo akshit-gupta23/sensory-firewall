@@ -7,6 +7,8 @@ export interface Vector {
   fps: number;
   /** Should the conservative default detector flag this sequence? */
   expectFlag: boolean;
+  /** Should the red-flash channel specifically fire? (default false) */
+  expectRed?: boolean;
   frames: Uint8ClampedArray[];
 }
 
@@ -25,6 +27,26 @@ function frame(fn: (x: number, y: number) => number): Uint8ClampedArray {
       d[i + 3] = 255;
     }
   return d;
+}
+
+function frameRGB(fn: (x: number, y: number) => [number, number, number]): Uint8ClampedArray {
+  const d = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const [r, g, b] = fn(x, y), i = (y * W + x) * 4;
+      d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+    }
+  return d;
+}
+
+/** Full-frame colour alternation between two RGB states, `hz` cycles per second. */
+function colorStrobe(name: string, note: string, expectFlag: boolean, expectRed: boolean, a: [number, number, number], b: [number, number, number], hz: number): Vector {
+  const fps = 60;
+  const frames = Array.from({ length: 180 }, (_, i) => {
+    const c = Math.floor((i / fps) * hz * 2) % 2 === 1 ? b : a;
+    return frameRGB(() => c);
+  });
+  return { name, note, fps, expectFlag, expectRed, frames };
 }
 
 interface StrobeOpts {
@@ -82,6 +104,10 @@ export function buildVectors(): Vector[] {
     strobe("strobe-5hz-small-area", "5 flashes/s over 10% of frame (known miss: below area threshold)", false, { hz: 5, area: 0.1 }),
     strobe("strobe-5hz-bright", "5 flashes/s, both states above 0.8 luminance (WCAG exempt)", false, { hz: 5, lo: 240, hi: 255 }),
     strobe("strobe-5hz-low-contrast", "5 flashes/s, luminance change under 0.10", false, { hz: 5, lo: 120, hi: 135 }),
+    colorStrobe("red-black-4hz", "saturated red to black, 4 flashes/s", true, true, [255, 0, 0], [0, 0, 0], 4),
+    colorStrobe("red-green-equiluminant-4hz", "red to green of equal luminance, 4 flashes/s (red channel only)", true, true, [255, 0, 0], [0, 149, 0], 4),
+    colorStrobe("pink-shift-4hz", "unsaturated pink shift, luminance change under 0.10, 4 flashes/s", false, false, [255, 150, 150], [255, 170, 170], 4),
+    colorStrobe("red-black-1hz", "saturated red to black, 1 flash/s", false, false, [255, 0, 0], [0, 0, 0], 1),
   ];
 }
 
