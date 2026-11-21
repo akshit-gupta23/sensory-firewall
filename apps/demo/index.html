@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sensory Firewall demo</title>
+<style>
+:root{--ink:#0D1B22;--surface:#16262F;--text:#E6EEF2;--muted:#9FB3BD;--mid:#5AA9E6;--line:#2A3E49}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
+h1{font-size:22px;margin:0}p{margin:0}.muted{color:var(--muted)}
+section{background:var(--surface);border-radius:8px;padding:16px;display:grid;gap:12px}
+button{font:inherit;color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 14px;cursor:pointer}
+button:hover{border-color:var(--mid)}:focus-visible{outline:2px solid var(--mid);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}canvas{width:100%;height:auto;border-radius:6px;background:#101820}
+[hidden]{display:none!important}::selection{background:var(--mid);color:var(--ink)}
+</style></head><body><main>
+<h1>Sensory Firewall demo</h1>
+<section id="gate" aria-labelledby="w">
+  <h2 id="w" style="font-size:16px;margin:0">Flashing warning</h2>
+  <p>The tests below flash the screen at low brightness for at most 3 seconds each. Do not run them if you have photosensitive epilepsy or a history of seizures, or if someone near you does. Nothing here flashes until you press a test button.</p>
+  <button id="ack" type="button">I understand, show the tests</button>
+</section>
+<section id="tests" hidden>
+  <p>Each test flashes at the rate shown, and the engine reports how many flashes per second it measured. The strict profile flags 2 or more.</p>
+  <div class="row">
+    <button type="button" data-hz="1">1 Hz</button>
+    <button type="button" data-hz="2">2 Hz</button>
+    <button type="button" data-hz="4">4 Hz</button>
+    <button type="button" data-hz="8">8 Hz</button>
+  </div>
+  <canvas id="stage" width="320" height="180" aria-label="Test stage"></canvas>
+  <p id="result" role="status" class="muted">No test run yet.</p>
+</section>
+<p class="muted">Not a medical device. The detector is a simplified approximation of the WCAG 2.3.1 general flash test and does not cover red flashes or the area rules in full. Everything runs in this tab.</p>
+</main><script src="demo.js"></script></body></html>
