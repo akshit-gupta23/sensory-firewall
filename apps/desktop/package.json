@@ -1,0 +1,8 @@
+{
+  "name": "@sf/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": { "build": "node build.mjs", "start": "npm run build && electron ." },
+  "devDependencies": { "electron": "^33.0.0" }
+}
