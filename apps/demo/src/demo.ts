@@ -14,13 +14,13 @@ function run(hz: number) {
   const cells = new Float32Array(64);
   const red = new Float32Array(64);
   const t0 = performance.now();
-  let peak = 0, flagged = false;
+  let peak_ = 0, flagged = false;
   const tick = () => {
     const t = performance.now() - t0;
     if (t >= MAX_MS) { // end on the dark state and stop
       g.fillStyle = "#101820"; g.fillRect(0, 0, cv.width, cv.height);
       running = false;
-      $("result").textContent = `${hz} Hz test: peak ${peak.toFixed(1)} flashes/s. ${flagged ? "Flagged." : "Not flagged."}`;
+      $("result").textContent = `${hz} Hz test: peak ${peak_.toFixed(1)} flashes/s. ${flagged ? "Flagged." : "Not flagged."}`;
       return;
     }
     // Low-brightness flashes only (dim grey vs near-black); still a real luminance change for the detector.
@@ -29,7 +29,7 @@ function run(hz: number) {
     probe.drawImage(cv, 0, 0, W, H);
     const px = probe.getImageData(0, 0, W, H).data;
     const r = det.push(cellLuminance(px, W, H, cells), t, cellRedness(px, W, H, red));
-    peak = Math.max(peak, r.flashesPerSec);
+    peak_ = Math.max(peak_, r.flashesPerSec);
     flagged ||= r.flagged;
     requestAnimationFrame(tick);
   };
