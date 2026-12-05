@@ -24,6 +24,7 @@ npm test
 npm run eval
 npm run build
 ```
+Open to contributions.
 
 - Extension: open `chrome://extensions`, turn on Developer mode, choose Load unpacked, pick `apps/extension/dist`.
 - Demo: open `apps/demo/dist/index.html`.
