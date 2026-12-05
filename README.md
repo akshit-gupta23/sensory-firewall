@@ -4,6 +4,8 @@ An antivirus for your nervous system: a browser extension and a desktop prototyp
 
 **Not a medical device.** The detector is a simplified approximation of the WCAG 2.3.1 general flash test. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/CLAIMS.md](docs/CLAIMS.md).
 
+Under heavy development so expect dynamic changes regularly.
+
 ## What is here
 
 | Path | What it does |
